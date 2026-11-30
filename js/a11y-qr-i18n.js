@@ -230,3 +230,73 @@
     initPatch();
   }
 })();
+
+// Traducción dinámica de interfaz principal + audio al cambiar idioma
+(function () {
+  const uiMap = {
+    es: {
+      "Emisor": "Emisor",
+      "Billetera": "Billetera",
+      "Verificador": "Verificador",
+      "Rectoría / Admin": "Rectoría / Admin",
+      "Conectar Wallet": "Conectar Wallet",
+      "Verificar": "Verificar",
+      "Arrastra y suelta tu certificado PDF o imagen QR aquí": "Arrastra y suelta tu certificado PDF o imagen QR aquí",
+      "O haz clic para explorar archivos desde tu equipo (procesamiento local sin servidores)": "O haz clic para explorar archivos desde tu equipo (procesamiento local sin servidores)",
+      voiceMsg: "Idioma cambiado a Español. Interfaz y narrador listos."
+    },
+    en: {
+      "Emisor": "Issuer",
+      "Billetera": "Wallet",
+      "Verificador": "Verifier",
+      "Rectoría / Admin": "Rectorate / Admin",
+      "Conectar Wallet": "Connect Wallet",
+      "Verificar": "Verify",
+      "Arrastra y suelta tu certificado PDF o imagen QR aquí": "Drag and drop your PDF certificate or QR image here",
+      "O haz clic para explorar archivos desde tu equipo (procesamiento local sin servidores)": "Or click to browse files from your device (local serverless processing)",
+      voiceMsg: "Language switched to English. Interface and voice narrator ready."
+    },
+    pt: {
+      "Emisor": "Emissor",
+      "Billetera": "Carteira",
+      "Verificador": "Verificador",
+      "Rectoría / Admin": "Reitoria / Admin",
+      "Conectar Wallet": "Conectar Carteira",
+      "Verificar": "Verificar",
+      "Arrastra y suelta tu certificado PDF o imagen QR aquí": "Arraste e solte seu certificado PDF ou imagem QR aqui",
+      "O haz clic para explorar archivos desde tu equipo (procesamiento local sin servidores)": "Ou clique para procurar arquivos no seu dispositivo (processamento local sem servidores)",
+      voiceMsg: "Idioma alterado para Português. Interface e narrador prontos."
+    }
+  };
+
+  let lastLang = "es";
+  function applyFullPageTranslation(targetLang) {
+    const dict = uiMap[targetLang] || uiMap.es;
+    const prevDict = uiMap[lastLang] || uiMap.es;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const trimmed = node.nodeValue.trim();
+      if (!trimmed) continue;
+      for (const key of Object.keys(dict)) {
+        if (key === "voiceMsg") continue;
+        if (trimmed === prevDict[key] || trimmed === key) {
+          node.nodeValue = node.nodeValue.replace(trimmed, dict[key]);
+        }
+      }
+    }
+    lastLang = targetLang;
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(dict.voiceMsg);
+      u.lang = targetLang === "en" ? "en-US" : targetLang === "pt" ? "pt-BR" : "es-ES";
+      window.speechSynthesis.speak(u);
+    }
+  }
+
+  document.addEventListener("change", (e) => {
+    if (e.target && (e.target.id === "avc-lang-select" || e.target.id === "avc-lang")) {
+      applyFullPageTranslation(e.target.value);
+    }
+  });
+})();
